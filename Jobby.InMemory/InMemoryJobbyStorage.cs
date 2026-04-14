@@ -13,17 +13,16 @@ public class InMemoryJobbyStorage : IJobbyStorage
     private readonly ConcurrentDictionary<string, SortedSet<(DateTime ScheduledStart, Guid Id)>> _scheduledByQueue = new();
     private readonly ConcurrentDictionary<string, Guid> _exclusiveByJobName = new();
 
-    public Task InsertJobAsync(JobCreationModel job)
+    public Task<Guid> InsertJobAsync(JobCreationModel job)
     {
-        InsertJob(job);
-        return Task.CompletedTask;
+        return Task.FromResult(InsertJob(job));
     }
 
-    public void InsertJob(JobCreationModel job)
+    public Guid InsertJob(JobCreationModel job)
     {
         lock (_sync)
         {
-            InsertJobUnlocked(job);
+            return InsertJobUnlocked(job);
         }
     }
 
@@ -314,7 +313,7 @@ public class InMemoryJobbyStorage : IJobbyStorage
         return Task.CompletedTask;
     }
 
-    private void InsertJobUnlocked(JobCreationModel job)
+    private Guid InsertJobUnlocked(JobCreationModel job)
     {
         if (job.IsExclusive && _exclusiveByJobName.TryGetValue(job.JobName, out var oldId))
         {
@@ -330,6 +329,8 @@ public class InMemoryJobbyStorage : IJobbyStorage
         }
 
         AddToScheduledIndexUnlocked(job);
+
+        return job.Id;
     }
 
     private SortedSet<(DateTime ScheduledStart, Guid Id)> GetOrCreateScheduledSet(string queueName)

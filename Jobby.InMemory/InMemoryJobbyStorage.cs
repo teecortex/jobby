@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Jobby.Core.Interfaces;
 using Jobby.Core.Models;
@@ -65,7 +65,7 @@ public class InMemoryJobbyStorage : IJobbyStorage
                 state.Job.Status = JobStatus.Processing;
                 state.StartedCount++;
 
-                result.Add(ToExecutionModel(state));
+                result.Add(ToExecutionModel(state, request.ServerId));
             }
 
             result.Sort(static (a, b) => a.ScheduledStartAt.CompareTo(b.ScheduledStartAt));
@@ -521,7 +521,7 @@ public class InMemoryJobbyStorage : IJobbyStorage
         RemoveFromScheduledIndexUnlocked(job);
     }
 
-    private JobExecutionModel ToExecutionModel(JobInMemoryModel state)
+    private JobExecutionModel ToExecutionModel(JobInMemoryModel state, string serverId)
     {
         var j = state.Job;
         return new JobExecutionModel
@@ -533,6 +533,7 @@ public class InMemoryJobbyStorage : IJobbyStorage
             SchedulerType = j.SchedulerType,
             ScheduledStartAt = j.ScheduledStartAt,
             StartedCount = state.StartedCount,
+            ServerId = serverId,
             NextJobId = j.NextJobId,
         };
     }
